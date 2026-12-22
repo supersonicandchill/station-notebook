@@ -1,5 +1,6 @@
 (function () {
   "use strict";
+  var SN = window.SN = { views: {}, ui: { open: {}, edit: null, panel: null } };
   var $ = function (s) { return document.querySelector(s); };
   var state, damaged = false, saveFailed = false, editing = null, undoState = null, toastTimer;
 
@@ -36,6 +37,7 @@
     state.lastChange = new Date().toISOString();
     write(); render();
     if (undoMessage) toast(undoMessage, before);
+    else { $("#toast").hidden = true; undoState = null; }
   }
   function toast(msg, before) {
     undoState = before;
@@ -132,6 +134,26 @@
     return el("section", { "class": "card missed wide", id: "missed" }, [el("h3", { text: "Missed (check to clear)" })].concat(rows));
   }
 
+  SN.views.today = function () {
+    var t = today();
+    var left = state.items.filter(function (i) { return i.type === "daily" && !Store.isDone(i, t); }).length;
+    return [new Date().toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" }) + " · " + left + " left today",
+      focusCard(), missedCard(), onceCard(), listCard("Daily", "daily", "Add a daily item"), listCard("This month", "monthly", "Add a monthly item"), SN.quoteCard()];
+  };
+  function onceCard() {
+    var todo = state.items.filter(function (i) { return i.type === "once"; });
+    if (!todo.length) return null;
+    var rows = todo.map(function (i) {
+      var box = el("input", { type: "checkbox", onchange: function () {
+        change(function () { state.items = state.items.filter(function (x) { return x.id !== i.id; }); }, "Done: " + i.text);
+      } });
+      return el("div", { "class": "row" }, [el("label", {}, [box, el("span", {}, [el("span", { text: i.text }),
+        el("span", { "class": "small", text: "Since " + nice(i.created) })])])]);
+    });
+    var late = todo.some(function (i) { return i.created < today(); });
+    return el("section", { "class": "card wide" + (late ? " missed" : ""), id: "once" }, [el("h3", { text: "To do" })].concat(rows));
+  }
+
   function alerts() {
     var box = $("#alerts");
     box.textContent = "";
@@ -146,17 +168,25 @@
     if (due) add(state.lastBackup ? "Last backup " + nice(Store.dayKey(new Date(state.lastBackup))) + "." : "Not backed up yet.", "", "Back Up", backup);
   }
 
-  function render() {
-    var t = today();
-    var left = state.items.filter(function (i) { return i.type === "daily" && !Store.isDone(i, t); }).length;
-    $("#heading").textContent = new Date().toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" }) + " · " + left + " left today";
-    var view = $("#today");
-    view.textContent = "";
-    [focusCard(), missedCard(), listCard("Daily", "daily", "Add a daily item"), listCard("This month", "monthly", "Add a monthly item")]
-      .forEach(function (c) { if (c) view.appendChild(c); });
-    alerts();
+  var TABS = [["today","Today"],["crew","Crew"],["drills","Drills"],["notes","Notes"],["topics","Topics"],["doc","Expectations"],["goals","Goals"]];
+  function tab() {
+    var h = location.hash.slice(1);
+    return TABS.some(function (t) { return t[0] === h; }) ? h : "today";
   }
-
+  function render() {
+    var id = tab(), y = window.scrollY, view = $("#view");
+    var nav = $("#tabs"); nav.textContent = "";
+    TABS.forEach(function (t) {
+      nav.appendChild(el("a", { href: "#" + t[0], "class": t[0] === id ? "on" : "", "aria-current": t[0] === id ? "page" : "false" },
+        [el("i", { "class": "ic t-" + t[0] }), el("span", { text: t[1] })]));
+    });
+    view.textContent = ""; view.className = "v-" + id;
+    var parts = SN.views[id]();
+    $("#heading").textContent = parts.shift();
+    parts.forEach(function (c) { if (c) view.appendChild(c); });
+    alerts();
+    window.scrollTo(0, y);
+  }
   function backup() {
     var stamp = new Date().toISOString();
     var copy = JSON.parse(JSON.stringify(state));
@@ -177,15 +207,18 @@
       if (!Store.valid(data)) { window.alert("That is not a Station Notebook backup. Nothing was changed."); return; }
       var when = data.lastBackup ? new Date(data.lastBackup).toLocaleString("en-US") : "unknown date";
       if (!window.confirm("Replace everything here with the backup from " + when + "?\n\n" +
-          data.items.length + " list items, " + data.missed.length + " missed flags.")) return;
+          data.items.length + " list items, " + (data.people || []).length + " people, " + (data.goals || []).length + " goals, " + (data.notes || []).length + " notes.")) return;
       var before = JSON.stringify(state);
-      state = data; damaged = false;
+      state = Store.fill(data); damaged = false;
       state.lastOpen = today();   // never invent missed flags from the age of a backup
       write(); render();
       toast("Backup restored.", before);
     });
   }
 
+  Object.assign(SN, { el: el, change: change, render: function () { render(); }, today: today, nice: nice, iconButton: iconButton,
+    state: function () { return state; }, save: function () { write(); }, toast: toast });
+  window.SNViews(SN);
   $("#backupBtn").addEventListener("click", backup);
   $("#restoreBtn").addEventListener("click", function () { $("#restoreFile").click(); });
   $("#restoreFile").addEventListener("change", function (e) {
@@ -201,10 +234,11 @@
   // Another window of the app saved: take its copy so this one cannot overwrite it.
   window.addEventListener("storage", function (e) { if (e.key === Store.KEY) start(); });
   // The app can sit open past midnight.
-  function tick() { if (editing === null && Store.dayKey() > state.lastOpen) start(); }
+  function tick() { if (!/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) && Store.dayKey() > state.lastOpen) start(); }
   document.addEventListener("visibilitychange", tick);
   setInterval(tick, 60000);
 
+  window.addEventListener("hashchange", function () { SN.ui.edit = null; SN.ui.panel = null; editing = null; window.scrollTo(0, 0); render(); });
   start();
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist();
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");

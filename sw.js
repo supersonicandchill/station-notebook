@@ -1,7 +1,7 @@
 // Network first so updates arrive; the cached copy is used only when offline.
-var CACHE = "station-notebook-1";
-var FILES = ["./", "index.html", "css/style.css", "js/store.js", "js/app.js", "manifest.webmanifest",
-  "icons/add.png", "icons/edit.png", "icons/trash.png", "icons/backup.png", "icons/restore.png",
+var CACHE = "station-notebook-2";
+var FILES = ["./", "index.html", "css/style.css", "js/store.js", "js/app.js", "js/data.js", "js/views.js", "vendor/jspdf.umd.min.js", "manifest.webmanifest",
+  "icons/add.png", "icons/today.png", "icons/crew.png", "icons/drills.png", "icons/notes.png", "icons/topics.png", "icons/doc.png", "icons/flag.png", "icons/edit.png", "icons/trash.png", "icons/backup.png", "icons/restore.png",
   "icons/app-180.png", "icons/app-192.png", "icons/app-512.png"];
 self.addEventListener("install", function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(FILES); }).then(function () { return self.skipWaiting(); }));
