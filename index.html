@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light only">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'">
+<title>Station Notebook</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/app-180.png">
+<link rel="icon" href="icons/app-192.png">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header>
+  <img src="icons/app-192.png" alt="" width="36" height="36">
+  <h1>Station Notebook</h1>
+  <button id="restoreBtn" type="button"><i class="ic restore"></i>Restore</button>
+  <button id="backupBtn" type="button"><i class="ic backup"></i>Back Up</button>
+  <input id="restoreFile" type="file" accept=".json,application/json" hidden>
+</header>
+<main>
+  <div id="alerts" aria-live="polite"></div>
+  <h2 id="heading"></h2>
+  <div id="today"></div>
+</main>
+<div id="toast" role="status" hidden><span></span><button type="button">Undo</button></div>
+<script src="js/store.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
