@@ -138,8 +138,12 @@
     var t = today();
     var left = state.items.filter(function (i) { return i.type === "daily" && !Store.isDone(i, t); }).length;
     return [new Date().toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" }) + " · " + left + " left today",
-      focusCard(), missedCard(), onceCard(), listCard("Daily", "daily", "Add a daily item"), listCard("This month", "monthly", "Add a monthly item"), SN.quoteCard()];
+      column([focusCard(), listCard("Daily", "daily", "Add a daily item")]),
+      column([SN.passCard(), missedCard(), onceCard(), listCard("This month", "monthly", "Add a monthly item")]),
+      SN.quoteCard()];
   };
+  // Two columns on a wide screen; on a phone the left one stacks first.
+  function column(cards) { return el("div", { "class": "col" }, cards.filter(Boolean)); }
   function onceCard() {
     var todo = state.items.filter(function (i) { return i.type === "once"; });
     if (!todo.length) return null;

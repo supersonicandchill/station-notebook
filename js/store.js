@@ -20,7 +20,7 @@
     };
   }
 
-  var BLANK = { people: [], goals: [], mine: [], custom: [], edits: {}, lastRun: {}, notes: [], booknotes: {},
+  var BLANK = { pass: [], people: [], goals: [], mine: [], custom: [], edits: {}, lastRun: {}, notes: [], booknotes: {},
     quotes: { custom: [], removed: [], seen: [], current: null, day: null },
     refs: { added: [], removed: [] }, doc: { title: "My Expectations as a Company Officer", status: "draft", sections: [] } };
 
@@ -35,7 +35,7 @@
     var shaped = Object.keys(BLANK).every(function (k) { return s[k] === undefined || kind(s[k]) === kind(BLANK[k]); });
     if (!shaped) return false;
     var c = fill(JSON.parse(JSON.stringify(s)));
-    return list(c.people, ["id", "name", "primary", "secondary", "strengths", "working"]) &&
+    return list(c.pass, ["id", "text", "date"]) && list(c.people, ["id", "name", "primary", "secondary", "strengths", "working"]) &&
       list(c.goals, ["id", "who", "title", "specific", "measure", "achievable", "relevant", "deadline", "firstAction"]) &&
       c.goals.every(function (g) { return list(g.milestones, ["id", "text"]) && list(g.checkins, ["at"]); }) &&
       list(c.mine, ["id", "drill", "date"]) && list(c.custom, ["id", "name", "cat", "text"]) && list(c.notes, ["id", "text", "date"]) &&

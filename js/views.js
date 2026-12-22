@@ -384,6 +384,13 @@ window.SNViews = function (SN) {
       }, { required: "t", submit: "Add quote" }), all])];
   };
 
+  SN.passCard = function () {
+    var rows = noteList(S().pass.slice().reverse(), "pass:", function () { return S().pass; }, function (l) { S().pass = l; });
+    return card("Pass Along", [adder("pass", "Add a pass along, press Return", function (t) {
+      SN.change(function () { S().pass.push({ id: uid(), text: t, date: SN.today() }); });
+    })].concat(rows), "wide");
+  };
+
   /* ---------- Topics ---------- */
   function refsFor(name) {
     var t = DATA.TOPICS.find(function (x) { return x.name === name; });

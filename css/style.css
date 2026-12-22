@@ -55,3 +55,4 @@ details[open]>summary::before{content:"\2212"}
 a{color:#2F6258;overflow-wrap:anywhere}
 .grow{flex:1;min-width:0;padding:8px 6px;overflow-wrap:anywhere}
 blockquote{margin:0;padding:10px 12px}
+.col{display:grid;gap:12px;align-content:start;grid-template-columns:minmax(0,1fr)}
