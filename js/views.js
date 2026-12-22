@@ -193,7 +193,7 @@ window.SNViews = function (SN) {
       card("Add to My crew", [adder("crew", "Name, then Return", addPerson(true))]),
       card("Add to Others", [adder("others", "Name, then Return", addPerson(false))]),
       card("", [el("div", { "class": "pad" }, [search])], "wide"), lists,
-      el("div", { "class": "wide small" }, [el("a", { href: "https://github.com/supersonicandchill/discipline-tracker", target: "_blank", rel: "noopener", text: "Discipline tracker" })])];
+      el("div", { "class": "wide small" }, [el("a", { href: "https://supersonicandchill.github.io/discipline-tracker/", target: "_blank", rel: "noopener", text: "Discipline tracker" })])];
   };
 
   /* ---------- Goals ---------- */
