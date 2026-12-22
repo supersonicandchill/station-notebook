@@ -478,17 +478,27 @@ window.SNViews = function (SN) {
   function move(i, by) {
     SN.change(function () { var a = S().doc.sections, x = a.splice(i, 1)[0]; a.splice(i + by, 0, x); });
   }
+  function useDoc(d) {
+    if (S().doc.sections.length && !window.confirm("Replace the document here with the one in this file?")) return;
+    SN.change(function () {
+      S().doc = { title: d.title, status: "draft", sections: d.sections.map(function (s) { return { id: uid(), heading: s.heading, body: s.body }; }) };
+    }, "Document loaded");
+  }
   function loadDoc(file) {
+    var bad = function () { window.alert("That file could not be read. Nothing was changed."); };
+    if (/\.pdf$/i.test(file.name) || file.type === "application/pdf") {
+      window.readPdf(file).then(function (d) {
+        if (!d || !d.sections.length) { window.alert("No text was found in that PDF. A scanned picture cannot be read. Nothing was changed."); return; }
+        useDoc(d);
+      }, bad);
+      return;
+    }
     file.text().then(function (text) {
       var d = null;
       try { d = JSON.parse(text); } catch (e) { /* reported below */ }
       var ok = d && d.app === "station-notebook-expectations" && typeof d.title === "string" && Array.isArray(d.sections) &&
         d.sections.every(function (s) { return s && typeof s.heading === "string" && typeof s.body === "string"; });
-      if (!ok) { window.alert("That is not an expectations file. Nothing was changed."); return; }
-      if (S().doc.sections.length && !window.confirm("Replace the document here with the one in this file?")) return;
-      SN.change(function () {
-        S().doc = { title: d.title, status: "draft", sections: d.sections.map(function (s) { return { id: uid(), heading: s.heading, body: s.body }; }) };
-      }, "Document loaded");
+      if (ok) useDoc(d); else bad();
     });
   }
   // Same layout as the original: letter size, 1 inch margins, Times body, Helvetica headings.
@@ -541,11 +551,11 @@ window.SNViews = function (SN) {
   }
   SN.views.doc = function () {
     var doc = S().doc;
-    var file = el("input", { type: "file", accept: ".json,application/json", id: "docFile", hidden: "" });
+    var file = el("input", { type: "file", accept: ".pdf,application/pdf,.json,application/json", id: "docFile", hidden: "" });
     file.addEventListener("change", function () { if (file.files[0]) loadDoc(file.files[0]); file.value = ""; });
     var bar = btns([["draft", "Draft"], ["final", "Final"]].map(function (x) {
       return btn(x[1], function () { SN.change(function () { S().doc.status = x[0]; }); }, doc.status === x[0] ? "on" : "");
-    }).concat([doc.sections.length ? btn("Export PDF", exportPdf) : null, btn("Load document file", function () { file.click(); }), file].filter(Boolean)));
+    }).concat([doc.sections.length ? btn("Export PDF", exportPdf) : null, btn("Upload PDF", function () { file.click(); }), file].filter(Boolean)));
     bar.classList.add("wide");
     var secs = doc.sections.map(function (s, i) {
       var live = function () { return byId(S().doc.sections, s.id); };
@@ -560,7 +570,7 @@ window.SNViews = function (SN) {
         btns([btn("Edit", edit("sec:" + s.id)), up, down,
           btn("Delete", function () { SN.change(function () { S().doc.sections = without(S().doc.sections, s.id); }, "Deleted " + s.heading); })])], "wide");
     });
-    if (!secs.length) secs = [card("", [note("Load your expectations file, or add the first section below.")], "wide")];
+    if (!secs.length) secs = [card("", [note("Upload your expectations PDF, then check the text against it. Or add the first section below.")], "wide")];
     return [doc.title, bar].concat(secs, [card("Add a section", [adder("sec", "Section heading, press Return", function (h) {
       SN.change(function () { var s = { id: uid(), heading: h, body: "" }; S().doc.sections.push(s); ui.edit = "sec:" + s.id; });
     })], "wide")]);
